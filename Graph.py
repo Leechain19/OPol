@@ -162,12 +162,42 @@ def neighbors_tree_to_atom_types(neighbor_tree: dict, graph: nx.Graph) -> dict:
 
     return type_tree
 
+def get_atom_type_dict(graph: nx.Graph) -> dict:
+    """
+    从分子图中提取原子ID到原子类型的映射字典。
+
+    参数:
+        graph (nx.Graph): 由 parse_mol2_file 等函数构建的分子图，
+                          节点包含 'atom_type' 属性。
+
+    返回:
+        dict: 键为原子ID (int)，值为对应的原子类型 (str)。
+              若节点无 atom_type 属性，则使用 'UNKNOWN' 作为默认值。
+
+    示例:
+        >>> atom_types = get_atom_type_dict(mol2_graph)
+        >>> print(atom_types[1])  # 输出类似: 'C.3'
+    """
+    if graph is None:
+        raise ValueError("输入图对象为 None，请检查 mol2 文件是否正确读取。")
+
+    atom_type_dict = {}
+    for node in graph.nodes:
+        atom_type = graph.nodes[node].get('atom_type', 'UNKNOWN')
+        atom_type_dict[node] = atom_type
+
+    return atom_type_dict
+
+
 # 使用示例
 if __name__ == "__main__":
     # 读取mol2文件
     mol2_graph = parse_mol2_file("../PI-20.mol2")
     NeighborTree = get_neighbors_tree(mol2_graph)  # 获取邻居树
     AtTypeTree = neighbors_tree_to_atom_types(NeighborTree, mol2_graph)  # 转换为原子类型树
-    print(AtTypeTree[31])
-  
+    #print(AtTypeTree[31])
+    atom_types = get_atom_type_dict(mol2_graph)
+    print(atom_types[1])  # 输出第一个原子的类型
+    print(atom_types[31]) # 输出第31个原子的类型
+
 
