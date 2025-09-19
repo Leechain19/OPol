@@ -79,51 +79,95 @@ def parse_mol2_file(filename:str) -> nx.Graph:
     
     return graph
 
-def get_neighbors_table(graph:nx.Graph) -> dict:
+def get_neighbors_tree(graph: nx.Graph, max_first=4, max_second=4) -> dict:
     """
-    获取图中每个节点的一阶及二阶邻居
+    为每个原子生成固定大小的邻居数组，便于向量化处理。
+    
+    返回格式:
+        dict[node] = [
+            [f1, f2, f3, f4],         # 一阶邻居(最多4个, 不足补-1)
+            [s11, s12, s13, s14],     # 第一个一阶邻居的二阶邻居
+            [s21, s22, s23, s24],     # 第二个...
+            [s31, s32, s33, s34],
+            [s41, s42, s43, s44]
+        ]
     
     参数:
-        mol_graph (networkx.Graph): 输入的分子图对象
+        graph (nx.Graph): 分子图
+        max_first (int): 最多保留的一阶邻居数量(建议4, OPLS原生不包含5个键的结构)
+        max_second (int): 每个一阶邻居最多保留的二阶邻居数量(建议4)
         
     返回:
-        dict: 每个节点及其邻居节点的字典
+        dict: 键为原子ID,值为5x4的整数列表(-1表示空)
     """
-    neighbors_dict = {}      # 一阶邻居
-    second_neighbors_dict = {}  # 二阶邻居
+    result = {}
+    
+    for node in graph.nodes:
+        # 获取一阶邻居（排除自身）
+        first_neighbors = sorted(graph.neighbors(node))  # 排序保证一致性
+        first_neighbors = first_neighbors[:max_first]    # 截断至最多 max_first 个
+        first_neighbors += [-1] * (max_first - len(first_neighbors))  # 填充到 max_first
 
-    for node in graph.nodes():
-        # 获取一阶邻居
-        first_neighbors = list(graph.neighbors(node))
-        neighbors_dict[node] = first_neighbors
-        # 获取二阶邻居
-        second_neighbors = set()
-        for neighbor in first_neighbors:
-            second_neighbors.update(graph.neighbors(neighbor))
+        # 构建每一行的二阶邻居列表
+        second_shell_rows = []
+        for nbr in sorted(graph.neighbors(node))[:max_first]:  # 只取前 max_first 个
+            # 获取 nbr 的所有邻居，排除中心 node
+            second_neighbors = [snbr for snbr in graph.neighbors(nbr) if snbr != node]
+            second_neighbors = sorted(second_neighbors)  # 排序
+            second_neighbors = second_neighbors[:max_second]
+            second_neighbors += [-1] * (max_second - len(second_neighbors))
+            second_shell_rows.append(second_neighbors)
 
-        # 移除自身和一阶邻居
-        second_neighbors.discard(node)
-        second_neighbors.difference_update(first_neighbors)
-        second_neighbors_dict[node] = list(second_neighbors)
+        # 如果实际一阶邻居少于 max_first，补空行
+        while len(second_shell_rows) < max_first:
+            second_shell_rows.append([-1] * max_second)
 
-    return neighbors_dict, second_neighbors_dict
+        # 组合成 5x4 数组：[first_neighbors] + second_shell_rows（共5行）
+        # 注意：first_neighbors 是 4 个元素，每行 second_shell 也是 4 个
+        neighbor_array = [first_neighbors] + second_shell_rows  # 总共 5 行
+
+        result[node] = neighbor_array
+
+    return result
+
+def neighbors_tree_to_atom_types(neighbor_tree: dict, graph: nx.Graph) -> dict:
+    """
+    将基于节点ID的邻居树转换为基于原子类型的邻居树
+
+    参数:
+        neighbor_tree (dict): 来自 get_neighbors_tree 的输出，格式为
+                              {node: [[f1,f2,f3,f4], [s11,s12,s13,s14], ...]}
+        graph (nx.Graph): 原始分子图，节点属性包含 'atom_type'
+
+    返回:
+        dict: 结构相同, 但所有节点ID替换为 atom_type 字符串，-1 保持不变
+    """
+    type_tree = {}
+
+    for node, tree in neighbor_tree.items():
+        new_tree = []
+
+        for row in tree:
+            new_row = []
+            for nbr_id in row:
+                if nbr_id == -1:
+                    new_row.append(-1)
+                else:
+                    # 获取该邻居的 atom_type
+                    atom_type = graph.nodes[nbr_id].get('atom_type', 'UNKNOWN')
+                    new_row.append(atom_type)
+            new_tree.append(new_row)
+
+        type_tree[node] = new_tree
+
+    return type_tree
 
 # 使用示例
 if __name__ == "__main__":
     # 读取mol2文件
     mol2_graph = parse_mol2_file("../PI-20.mol2")
-    
-    if mol2_graph:
-        print(f"图中有 {mol2_graph.number_of_nodes()} 个节点和 {mol2_graph.number_of_edges()} 条边")
-        
-        # 打印前5个节点的信息
-        print("\n节点信息:")
-        for i, node in enumerate(list(mol2_graph.nodes(data=True))[:5]):
-            print(f"节点 {i+1}: {node}")
-        
-        # 打印前5条边的信息
-        print("\n边信息:")
-        for i, edge in enumerate(list(mol2_graph.edges(data=True))[:5]):
-            print(f"边 {i+1}: {edge}")
-
+    NeighborTree = get_neighbors_tree(mol2_graph)  # 获取邻居树
+    AtTypeTree = neighbors_tree_to_atom_types(NeighborTree, mol2_graph)  # 转换为原子类型树
+    print(AtTypeTree[31])
+  
 
