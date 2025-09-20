@@ -130,74 +130,64 @@ def get_neighbors_tree(graph: nx.Graph, max_first=4, max_second=4) -> dict:
 
     return result
 
-def neighbors_tree_to_atom_types(neighbor_tree: dict, graph: nx.Graph) -> dict:
+
+def neighbor_tree_to_signature(neighbor_tree: dict, graph: nx.Graph) -> dict:
     """
-    将基于节点ID的邻居树转换为基于原子类型的邻居树
+    将 get_neighbors_tree 的输出转换为你指定的字符串格式：
+        "中心原子类型|一阶邻居类型|二阶邻居矩阵"
+    示例: 'O.3|C.3,C.3,O.3|H.1,C.3;H.1,H.1;H.1,C.3'
 
     参数:
-        neighbor_tree (dict): 来自 get_neighbors_tree 的输出，格式为
-                              {node: [[f1,f2,f3,f4], [s11,s12,s13,s14], ...]}
-        graph (nx.Graph): 原始分子图，节点属性包含 'atom_type'
+        neighbor_tree (dict): get_neighbors_tree 的输出
+        graph (nx.Graph): 分子图，含 atom_type 属性
 
     返回:
-        dict: 结构相同, 但所有节点ID替换为 atom_type 字符串，-1 保持不变
+        dict: 键为原子ID，值为格式化字符串
     """
-    type_tree = {}
+    signature_dict = {}
 
     for node, tree in neighbor_tree.items():
-        new_tree = []
+        # 中心原子类型
+        center_type = graph.nodes[node].get('atom_type', 'UNKNOWN')
 
-        for row in tree:
-            new_row = []
-            for nbr_id in row:
-                if nbr_id == -1:
-                    new_row.append(-1)
+        # 第一行是一阶邻居 ID 列表
+        first_ids = tree[0]
+        first_types = []
+        for nid in first_ids:
+            if nid == -1:
+                first_types.append('X')
+            else:
+                first_types.append(graph.nodes[nid].get('atom_type', 'UNKNOWN'))
+
+        # 后四行是二阶邻居（每行对应一个一阶邻居）
+        second_matrix = []
+        for row in tree[1:]:  # tree[1:] 是四个二阶行
+            second_types = []
+            for nid in row:
+                if nid == -1:
+                    second_types.append('X')
                 else:
-                    # 获取该邻居的 atom_type
-                    atom_type = graph.nodes[nbr_id].get('atom_type', 'UNKNOWN')
-                    new_row.append(atom_type)
-            new_tree.append(new_row)
+                    second_types.append(graph.nodes[nid].get('atom_type', 'UNKNOWN'))
+            second_matrix.append(','.join(second_types))
 
-        type_tree[node] = new_tree
+        # 拼接成最终字符串
+        first_line = ','.join(first_types)
+        second_line = ';'.join(second_matrix)
+        signature = f"{center_type}|{first_line}|{second_line}"
 
-    return type_tree
+        signature_dict[node] = signature
 
-def get_atom_type_dict(graph: nx.Graph) -> dict:
-    """
-    从分子图中提取原子ID到原子类型的映射字典。
-
-    参数:
-        graph (nx.Graph): 由 parse_mol2_file 等函数构建的分子图，
-                          节点包含 'atom_type' 属性。
-
-    返回:
-        dict: 键为原子ID (int)，值为对应的原子类型 (str)。
-              若节点无 atom_type 属性，则使用 'UNKNOWN' 作为默认值。
-
-    示例:
-        >>> atom_types = get_atom_type_dict(mol2_graph)
-        >>> print(atom_types[1])  # 输出类似: 'C.3'
-    """
-    if graph is None:
-        raise ValueError("输入图对象为 None，请检查 mol2 文件是否正确读取。")
-
-    atom_type_dict = {}
-    for node in graph.nodes:
-        atom_type = graph.nodes[node].get('atom_type', 'UNKNOWN')
-        atom_type_dict[node] = atom_type
-
-    return atom_type_dict
+    return signature_dict
 
 
 # 使用示例
 if __name__ == "__main__":
     # 读取mol2文件
     mol2_graph = parse_mol2_file("../PI-20.mol2")
-    NeighborTree = get_neighbors_tree(mol2_graph)  # 获取邻居树
-    AtTypeTree = neighbors_tree_to_atom_types(NeighborTree, mol2_graph)  # 转换为原子类型树
-    #print(AtTypeTree[31])
-    atom_types = get_atom_type_dict(mol2_graph)
-    print(atom_types[1])  # 输出第一个原子的类型
-    print(atom_types[31]) # 输出第31个原子的类型
-
+    # 获取邻居树
+    NeighborTree = get_neighbors_tree(mol2_graph)  
+    # 转换为原子类型的邻居树
+    signatures =  neighbor_tree_to_signature(NeighborTree, mol2_graph)
+    # 输出第31个原子的环境签名
+    print(signatures[1])
 
