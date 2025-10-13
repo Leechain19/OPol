@@ -180,6 +180,46 @@ def neighbor_tree_to_signature(neighbor_tree: dict, graph: nx.Graph) -> dict:
     return signature_dict
 
 
+def get_atom_chemical_env(graph: nx.Graph) -> dict:
+    """
+    为分子图中每个原子生成化学环境签名，包含中心原子类型、每个键的类型及对应邻居原子类型。
+
+    返回格式:
+        dict[atom_id] = "中心原子类型|键类型:邻居原子类型,键类型:邻居原子类型,..."
+        示例: 'O.3|1:C.3,1:C.3,2:O.2'
+
+    参数:
+        graph (nx.Graph): 分子图，节点含 atom_type 属性，边含 bond_type 属性
+
+    返回:
+        dict: 键为原子ID, 值为格式化字符串
+    """
+    chemical_env_dict = {}
+
+    for node in graph.nodes:
+        # 中心原子类型
+        center_type = graph.nodes[node].get('atom_type', 'UNKNOWN')
+
+        # 获取所有邻居及对应的键类型和邻居原子类型
+        bond_info = []
+        for neighbor in graph.neighbors(node):
+            bond_type = graph.edges[node, neighbor].get('bond_type', 'UNKNOWN')
+            neighbor_atom_type = graph.nodes[neighbor].get('atom_type', 'UNKNOWN')
+            bond_info.append(f"{bond_type}:{neighbor_atom_type}")
+
+        # 排序以保证一致性（按字符串排序）
+        bond_info_sorted = sorted(bond_info)
+
+        # 组合成字符串
+        bond_str = ','.join(bond_info_sorted) if bond_info else 'NONE'
+
+        # 构建最终签名
+        signature = f"{center_type}|{bond_str}"
+        chemical_env_dict[node] = signature
+
+    return chemical_env_dict
+
+
 # 使用示例
 if __name__ == "__main__":
     # 读取mol2文件
@@ -189,5 +229,8 @@ if __name__ == "__main__":
     # 转换为原子类型的邻居树
     signatures =  neighbor_tree_to_signature(NeighborTree, mol2_graph)
     # 输出第31个原子的环境签名
-    print(signatures[1])
+    print(signatures[31])
+    envireonments = get_atom_chemical_env(mol2_graph)
+    print(envireonments[31])
+    #print(get_atom_chemical_env(31, mol2_graph))
 
