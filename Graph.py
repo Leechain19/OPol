@@ -1,6 +1,11 @@
 import networkx as nx
 import re
 
+###################################################################
+#                                                                 #
+#                 用于读取mol2文件并转换为图对象                    #
+#                                                                 #
+###################################################################
 def parse_mol2_file(filename:str) -> nx.Graph:
     """
     读取mol2文件并转换为NetworkX图对象
@@ -230,7 +235,7 @@ if __name__ == "__main__":
     signatures =  neighbor_tree_to_signature(NeighborTree, mol2_graph)
     # 输出第31个原子的环境签名
     print(signatures[31])
+    # 获取原子环境
     envireonments = get_atom_chemical_env(mol2_graph)
     print(envireonments[31])
-    #print(get_atom_chemical_env(31, mol2_graph))
 
