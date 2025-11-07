@@ -4,11 +4,27 @@ from AtomType import AtomType
 import time
 
 class Output4GRO():
-    def __init__(self, atom_types_list, atom_elements,charge_float):
+    def __init__(self, mol2_graph, atom_types_list, atom_elements,charge_float):
         self.atom_types_list = atom_types_list
         self.atom_elements = atom_elements
         self.charge_float = charge_float
+        self.mol2graph = mol2_graph
+        self.resid = self._get_resid()
+        self.resname = self._get_resname()
         #print(self.Head())
+
+    def _get_resid(self):
+        resid = []
+        for node in self.mol2graph.nodes:
+            resid.append(mol2_graph.nodes[node].get('resid', 'N/A'))
+        #print(resid)
+        return resid
+    
+    def _get_resname(self):
+        resname = []
+        for node in self.mol2graph:
+            resname.append(mol2_graph.nodes[node].get('resname', 'N/A'))
+        return resname
 
 
     def Head(self):
@@ -22,7 +38,7 @@ class Output4GRO():
         atoms_section = "[ atoms ]\n"
         atoms_section += ";   nr       type  resnr residue  atom   cgnr     charge       mass\n"
         for i in range(len(self.atom_types_list)):
-            atom_line = f"{i+1:>6}     {self.atom_types_list[i]:<8}       1  MOL     {self.atom_elements[i]:<4}   {i+1:>4}   {self.charge_float[i]:>8.4f}   {mass.get(self.atom_elements[i], '****'):>6.3f}\n"
+            atom_line = f"{i+1:>6}   {self.atom_types_list[i]:<6}         {self.resid[i]:<7} {self.resname[i]:<5}    {self.atom_elements[i]:<4}   {i+1:>4}     {self.charge_float[i]:>9.6f}   {mass.get(self.atom_elements[i], '****'):<6.4f}\n"
             atoms_section += atom_line
         return atoms_section    
 
@@ -39,8 +55,8 @@ if __name__ == "__main__":
     #print(atom_elements)
     AC = AtomCharge(signatures)
     charge_float = AC.get_rescaled_charges()
-    output = Output4GRO(atom_types_list, atom_elements,charge_float)
-    print(output.Atoms())
+    groout = Output4GRO(mol2_graph, atom_types_list, atom_elements,charge_float)
+    #print(output.Atoms())
 
     
    
