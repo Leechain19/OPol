@@ -27,7 +27,7 @@ class AtomType:
             raise ValueError("This toolkit only supports H, C, N, O, P, S elements for now.")
         #print(self.atom_elements)
         self.get_atom_types()
-        print(self.atom_types)
+        #print(self.atom_types)
 
     def elementCheck(self):
         """
@@ -225,7 +225,23 @@ class AtomType:
         else:
             return 'opls_203' # 普通硫
 
+    def get_atom_types_list(self):
+        """
+        获取原子类型列表。
 
+        返回:
+            list: 原子类型列表。
+        """
+        return self.atom_types
+
+    def get_element_list(self):
+        """
+        获取原子元素符号列表。
+
+        返回:
+            list: 原子元素符号列表。
+        """
+        return self.atom_elements
 
 
 if __name__ == "__main__":

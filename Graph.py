@@ -20,7 +20,7 @@ def parse_mol2_file(filename:str) -> nx.Graph:
     graph = nx.Graph()
     
     # 定义正则表达式匹配原子行和键行
-    atom_pattern = re.compile(r'^\s*(\d+)\s+(\S+)\s+(-?\d+\.\d+)\s+(-?\d+\.\d+)\s+(-?\d+\.\d+)\s+(\S+)\s+(\d+)\s+\S+\s+(-?\d+\.\d+)')
+    atom_pattern = re.compile(r'^\s*(\d+)\s+(\S+)\s+(-?\d+\.\d+)\s+(-?\d+\.\d+)\s+(-?\d+\.\d+)\s+(\S+)\s+(\d+)\s+(\S+)\s+(-?\d+\.\d+)')
     bond_pattern = re.compile(r'^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)')
     
     # 标记是否在ATOM或BOND部分
@@ -55,14 +55,18 @@ def parse_mol2_file(filename:str) -> nx.Graph:
                         atom_id = int(match.group(1))
                         atom_name = match.group(2)
                         atom_type = match.group(6)
-                        charge = float(match.group(8))
+                        #charge = float(match.group(9))
+                        resid = match.group(7)
+                        resname = match.group(8)
                         
                         # 添加节点，节点ID使用原子编号
                         graph.add_node(atom_id, 
                                       atom_type=atom_type, 
-                                      charge=charge, 
+                                      #charge=charge, 
                                       atom_id=atom_id,
-                                      atom_name=atom_name)
+                                      atom_name=atom_name,
+                                      resid=resid,
+                                      resname=resname)
                 
                 # 处理BOND部分
                 elif in_bond_section and line.strip():
@@ -239,3 +243,5 @@ if __name__ == "__main__":
     envireonments = get_atom_chemical_env(mol2_graph)
     print(envireonments[31])
 
+    for node in mol2_graph.nodes:
+        print(f"Atom ID: {node}, Residue ID: {mol2_graph.nodes[node].get('resid', 'N/A')}, Resname : {mol2_graph.nodes[node].get('resname', 'N/A')}") 
