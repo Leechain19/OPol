@@ -57,7 +57,7 @@ class AtomType:
         返回:
             list: 原子类型列表。
         """
-        
+        print("Assigning atom types...")
         for atomid,sgnt in self.atom_sgnt.items():
             parts = sgnt.split('|')
             core_atom = parts[0]  
@@ -83,6 +83,11 @@ class AtomType:
             else:
                 raise ValueError(f"Unrecognized atom type: {core_atom}")
             #print(self.atom_types[-1])
+        # 最后的原子类型检查
+        for _atom in self.atom_types:
+            if not _atom.startswith('opls_'):
+                return ValueError("Unrecognized atomic types exist!")
+        print("Atom type assignment completed.")
 
     # 识别碳原子的原子类型            
     def identify_carbon_type(self, core_atom, Neigbor_Matrix):
@@ -252,4 +257,5 @@ if __name__ == "__main__":
     # 转换为原子类型的邻居树
     signatures =  gp.neighbor_tree_to_signature(NeighborTree, mol2_graph)
     # 创建 AtomType 实例
-    AtomType(signatures)
+    AT = AtomType(signatures)
+    #print(AT.get_atom_types_list())
