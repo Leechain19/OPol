@@ -66,7 +66,7 @@ class AtomType:
             #print(Neigbor_Matrix)
             Second_Neighbors = parts[2].split(';')
             Neigbor_Matrix.extend([nbr.split(',') for nbr in Second_Neighbors])  #添加二阶邻居
-            print(Neigbor_Matrix)
+            #print(Neigbor_Matrix)
             # 开始根据核心原子和邻居信息确定原子类型
             #print(self.atom_types)
             if core_atom.startswith('C.'):
@@ -86,8 +86,10 @@ class AtomType:
             #print(self.atom_types[-1])
         # 最后的原子类型检查
         for _atom in self.atom_types:
-            print(_atom)
-            if not _atom.startswith('opls_'):
+            #print(_atom)
+            if type(_atom) != str:
+                return ValueError("Unrecognized atomic types exist!")
+            elif not _atom.startswith('opls_') :
                 return ValueError("Unrecognized atomic types exist!")
         print("Atom type assignment completed.")
 
@@ -161,18 +163,20 @@ class AtomType:
             else:
                 return 'opls_144'  # 烯烃碳氢
         elif 'C.ar' in Neigbor_Matrix[0]:
-            return 'opls_144'  # 芳香碳氢
+            return 'opls_146'  # 芳香碳氢
         elif 'C.3' in Neigbor_Matrix[0]:
             if 'O.3' in Neigbor_Matrix[1] or 'C.2' in Neigbor_Matrix[1] or 'N.am' in Neigbor_Matrix[1]:
                 return 'opls_279'  # 甲氧基碳氢或乙烯基碳氢
             elif 'C.1' in Neigbor_Matrix[1] or 'N.3' in Neigbor_Matrix[1] :
                 return 'opls_759'  # 与炔烃碳或腈基相连的碳氢
-            elif 'C.3' in Neigbor_Matrix[1]:
-                return 'opls_140'  # 烷烃碳氢
             else:
-                return ValueError("Unrecognized hydrogen atom type.")
-        elif 'N.am' in Neigbor_Matrix[0] or 'N.3' in Neigbor_Matrix[0] or 'O.3' in Neigbor_Matrix[0] or 'S.3' in Neigbor_Matrix[0] or 'C.1' in Neigbor_Matrix[0] :
-            return 'opls_079'  # 杂原子相连的碳氢
+                return 'opls_140'  # 烷烃碳氢
+        elif 'N.am' in Neigbor_Matrix[0] :
+            return 'opls_240'  # 酰胺N氢
+        elif 'N.3' in Neigbor_Matrix[0] :
+            return 'opls_290'    # 常规氮H
+        elif 'O.3' in Neigbor_Matrix[0] or 'S.3' in Neigbor_Matrix[0] or 'C.1' in Neigbor_Matrix[0] :
+            return 'opls_155'  # 杂原子相连的碳氢
         else:
             return ValueError("Unrecognized hydrogen atom type.")
 
@@ -181,23 +185,30 @@ class AtomType:
             #print(Neigbor_Matrix[0])
             if 'P.3' in Neigbor_Matrix[0]:
                 return 'opls_441'  # 磷酸酯氧
-            elif 'C.2' in Neigbor_Matrix[0]:
-                return 'opls_236'  # 羰基氧
-            elif '.ar' in Neigbor_Matrix[0][0] and '.ar' in Neigbor_Matrix[1][0]:
+            elif 'N.am' in Neigbor_Matrix[1]:
+                return 'opls_236'  # 酰胺氧
+            elif 'N.3' in Neigbor_Matrix[0] and 'O.2' in Neigbor_Matrix[1]:
+                return 'opls_761'  # 硝基 
+            elif '.ar' in Neigbor_Matrix[0][0]:
                 return 'opls_566'  # 芳环氧
-            elif 'S.o' in Neigbor_Matrix[0] and all(not nbr.startswith('O.2') for nbr in Neigbor_Matrix[1]):
-                return 'opls_497'  # 砜氧
-            elif 'S.o' in Neigbor_Matrix[0] or 'N.3' in Neigbor_Matrix[0]:
-                return 'opls_475'  # 磺酰氧或硝基氧
+            elif 'S.o' in Neigbor_Matrix[0] and sum('O.2' in item for item in Neigbor_Matrix[1]) == 0:
+                return 'opls_497'  # 亚砜
+            elif 'S.o' in Neigbor_Matrix[0] :
+                return 'opls_475'  # 砜 磺酰氧
+            elif 'C.2' in Neigbor_Matrix[0] and 'O.3' in Neigbor_Matrix[1]:
+                return 'opls_269'
+            elif 'C.2' in Neigbor_Matrix[0]:
+                return 'opls_278'  # 醛 酮 酯
             else:
                 return ValueError("Unrecognized oxygen atom type.")
+        
         elif core_atom == 'O.3':
             if 'C.2' in Neigbor_Matrix[0]:
-                return 'opls_268'  # 烯醇碳氧
-            elif 'P.3' in Neigbor_Matrix[0] and 'H' in Neigbor_Matrix[0]:
-                return 'opls_154'  # 磷酸羟基氧
+                return 'opls_268'  # C.2-OH
+            elif 'C.ar' in Neigbor_Matrix[0] and 'H' in Neigbor_Matrix[0]:
+                return 'opls_167'  # 酚氧
             elif 'H' in Neigbor_Matrix[0]:
-                return 'opls_162'  # 羟基氧
+                return 'opls_154'  # 普通醇
             elif 'C.3' in Neigbor_Matrix[0] or 'C.ar' in Neigbor_Matrix[0]:
                 return 'opls_179'  # 醚氧
             else:
@@ -274,7 +285,7 @@ class AtomType:
 
 if __name__ == "__main__":
     # 读取mol2文件
-    mol2_graph = gp.parse_mol2_file("../TemplateConfigure/MOL2/amino.mol2")
+    mol2_graph = gp.parse_mol2_file("../TemplateConfigure/MOL2/phenol.mol2")
     # 获取原子环境
     NeighborTree = gp.get_neighbors_tree(mol2_graph)  
     # 转换为原子类型的邻居树
