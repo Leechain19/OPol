@@ -171,7 +171,7 @@ class AtomType:
                 return 'opls_759'  # 与炔烃碳或腈基相连的碳氢
             else:
                 return 'opls_140'  # 烷烃碳氢
-        elif 'N.am' in Neigbor_Matrix[0] :
+        elif 'N.am' in Neigbor_Matrix[0] or 'N.pl3' in Neigbor_Matrix[0] :
             return 'opls_240'  # 酰胺N氢
         elif 'N.3' in Neigbor_Matrix[0] :
             return 'opls_290'    # 常规氮H
@@ -220,43 +220,46 @@ class AtomType:
             return ValueError("Unrecognized oxygen atom type.")
 
     def identify_nitrogen_type(self, core_atom, Neigbor_Matrix):
-        if core_atom == 'N.1':
+        if core_atom == 'N.ar':
+            return 'opls_603'      # 芳环氮
+        elif core_atom == 'N.1':
             if 'C.1' in Neigbor_Matrix[0]:
-                return 'opls_262'  # 碳-氮三键氮
+                return 'opls_262'  # 普通C%N
             else :
-                return 'opls_101'  # 普通胺氮
+                return 'opls_424'  # 离子化C%N
+        elif core_atom == 'N.am' or core_atom == 'N.pl3':
+            return 'opls_237'      # 酰胺N
         elif core_atom == 'N.2':
-            if 'C.2' in Neigbor_Matrix[0] or 'C.3' in Neigbor_Matrix[0]:
-                return 'opls_424'  # 碳-氮双键氮
-            else :
-                return 'opls_101'  # 普通胺氮
+            return 'opls_287'      # N+ 
         elif core_atom == 'N.3':
             # 邻居中有两个O.2，第三邻居为C.3/C.ar
-            if Neigbor_Matrix[0].count('O.2') == 2 and any(nbr in ['C.3', 'C.ar'] for nbr in Neigbor_Matrix[0]):
+            if Neigbor_Matrix[0].count('O.2') == 2 :
                 return 'opls_760'  # 硝基氮
             else :
-                return 'opls_101'  # 普通胺氮
+                return 'opls_900'  # 普通胺氮
         else:
             return 'opls_101'  # 普通胺氮
 
     def identify_sulfur_type(self, core_atom, Neigbor_Matrix):  
-        if core_atom == 'S.2' or core_atom == 'S.o2':
-            if 'C.2' in Neigbor_Matrix[0]:
-                return 'opls_202'  # 砜
-            elif Neigbor_Matrix[0].count('O.2') == 2 and 'C.' in Neigbor_Matrix[0][2]:
-                return 'opls_496'  # 硫酸酯硫
-            else:
-                return 'opls_203' # 普通硫
+        if core_atom == 'S.o' or core_atom == 'S.o2':
+            if sum('O.2' in item for item in Neigbor_Matrix[0]) == 2 and 'N.pl3' in Neigbor_Matrix[0]:
+                return 'opls_474'   # 磺胺
+            elif sum('O.2' in item for item in Neigbor_Matrix[0]) == 2 :
+                return 'opls_493'  # 砜 S(=O)2R2
+            else :
+                return ' opls_496' # 亚砜 S(=O)R2
+
+        elif core_atom == 'S.2' :
+            return 'opls_202' # S=C
         elif core_atom == 'S.3':
-            if 'H' in Neigbor_Matrix[0]:
-                if 'C.3' in Neigbor_Matrix[0] or 'C.ar' in Neigbor_Matrix[0] or 'C.2' in Neigbor_Matrix[0]:
-                    return 'opls_501'  # 硫醇硫
-                else:
-                    return 'opls_203' # 普通硫
-            else:
-                return 'opls_203' # 普通硫
-        else:
-            return 'opls_203' # 普通硫
+            if 'H' in Neigbor_Matrix[0] and 'C.ar' in Neigbor_Matrix[0]:
+                return 'opls_734'  # 硫酚
+            elif 'H' in Neigbor_Matrix[0] :
+                return 'opls_200'  # 硫醇 
+            else :
+                return 'opls_203'  # 二硫化物 硫醚等普通sp3硫
+
+
 
     def get_atom_types_list(self):
         """
@@ -285,7 +288,7 @@ class AtomType:
 
 if __name__ == "__main__":
     # 读取mol2文件
-    mol2_graph = gp.parse_mol2_file("../TemplateConfigure/MOL2/phenol.mol2")
+    mol2_graph = gp.parse_mol2_file("../TemplateConfigure/MOL2/sulfonamide.mol2")
     # 获取原子环境
     NeighborTree = gp.get_neighbors_tree(mol2_graph)  
     # 转换为原子类型的邻居树
