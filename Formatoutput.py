@@ -19,14 +19,14 @@ class Output4GRO():
     def _get_resid(self):
         resid = []
         for node in self.mol2graph.nodes:
-            resid.append(mol2_graph.nodes[node].get('resid', 'N/A'))
+            resid.append(self.mol2graph.nodes[node].get('resid', 'N/A'))
         #print(resid)
         return resid
     
     def _get_resname(self):
         resname = []
         for node in self.mol2graph:
-            resname.append(mol2_graph.nodes[node].get('resname', 'N/A'))
+            resname.append(self.mol2graph.nodes[node].get('resname', 'N/A'))
         return resname
 
 
