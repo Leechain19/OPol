@@ -57,7 +57,7 @@ class AtomType:
         返回:
             list: 原子类型列表。
         """
-        print("Assigning atom types...")
+        #print("Assigning atom types...")
         for atomid,sgnt in self.atom_sgnt.items():
             parts = sgnt.split('|')
             core_atom = parts[0]  
@@ -91,7 +91,7 @@ class AtomType:
                 return ValueError("Unrecognized atomic types exist!")
             elif not _atom.startswith('opls_') :
                 return ValueError("Unrecognized atomic types exist!")
-        print("Atom type assignment completed.")
+        #print("Atom type assignment completed.")
 
     # 识别碳原子的原子类型            
     def identify_carbon_type(self, core_atom, Neigbor_Matrix):
@@ -238,7 +238,7 @@ class AtomType:
             else :
                 return 'opls_900'  # 普通胺氮
         else:
-            return 'opls_101'  # 普通胺氮
+            return 'opls_900'  # 普通胺氮
 
     def identify_sulfur_type(self, core_atom, Neigbor_Matrix):  
         if core_atom == 'S.o' or core_atom == 'S.o2':
