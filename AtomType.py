@@ -189,12 +189,17 @@ class AtomType:
                 return 'opls_236'  # 酰胺氧
             elif 'N.3' in Neigbor_Matrix[0] and 'O.2' in Neigbor_Matrix[1]:
                 return 'opls_761'  # 硝基 
+            elif 'N.pl3' in Neigbor_Matrix[0] and 'O.2' in Neigbor_Matrix[1]:
+                return 'opls_761'  # 硝基
+            elif 'N.pl3' in Neigbor_Matrix[0] and 'O.co2' in Neigbor_Matrix[1]:
+                return 'opls_761'  # 硝基 
             elif '.ar' in Neigbor_Matrix[0][0]:
                 return 'opls_566'  # 芳环氧
-            elif 'S.o' in Neigbor_Matrix[0] and sum('O.2' in item for item in Neigbor_Matrix[1]) == 0:
-                return 'opls_497'  # 亚砜
-            elif 'S.o' in Neigbor_Matrix[0] :
-                return 'opls_475'  # 砜 磺酰氧
+            elif 'S.o' in Neigbor_Matrix[0] or 'S.O' in Neigbor_Matrix[0] or 'S.o2' in Neigbor_Matrix[0]:
+                if sum('O.2' in item for item in Neigbor_Matrix[1]) == 0:
+                    return 'opls_497'  # 亚砜
+                else :
+                    return 'opls_475'  # 砜 磺酰氧
             elif 'C.2' in Neigbor_Matrix[0] and 'O.3' in Neigbor_Matrix[1]:
                 return 'opls_269'
             elif 'C.2' in Neigbor_Matrix[0]:
@@ -203,8 +208,10 @@ class AtomType:
                 return ValueError("Unrecognized oxygen atom type.")
         
         elif core_atom == 'O.3':
-            if 'C.2' in Neigbor_Matrix[0]:
+            if 'C.2' in Neigbor_Matrix[0] and 'H' in Neigbor_Matrix[0]:
                 return 'opls_268'  # C.2-OH
+            elif 'C.2' in Neigbor_Matrix[0]:
+                return 'opls_467'  # 酯氧
             elif 'C.ar' in Neigbor_Matrix[0] and 'H' in Neigbor_Matrix[0]:
                 return 'opls_167'  # 酚氧
             elif 'H' in Neigbor_Matrix[0]:
@@ -214,7 +221,10 @@ class AtomType:
             else:
                 return ValueError("Unrecognized oxygen atom type.")
         elif core_atom == 'O.co2':
-            return 'opls_272'
+            if 'N.pl3' in Neigbor_Matrix[0]:
+                return 'opls_761'  # 硝基氧
+            else:
+                return 'opls_272'
         else:
             #print(core_atom)
             return ValueError("Unrecognized oxygen atom type.")
@@ -227,7 +237,9 @@ class AtomType:
                 return 'opls_262'  # 普通C%N
             else :
                 return 'opls_424'  # 离子化C%N
-        elif core_atom == 'N.am' or core_atom == 'N.pl3':
+        elif core_atom == 'N.pl3' and sum('O.' in item for item in Neigbor_Matrix[0]) == 2:
+            return 'opls_760'      # 硝基氮
+        elif core_atom == 'N.am' :
             return 'opls_237'      # 酰胺N
         elif core_atom == 'N.2':
             return 'opls_287'      # N+ 
@@ -241,13 +253,13 @@ class AtomType:
             return 'opls_900'  # 普通胺氮
 
     def identify_sulfur_type(self, core_atom, Neigbor_Matrix):  
-        if core_atom == 'S.o' or core_atom == 'S.o2':
+        if core_atom == 'S.o' or core_atom == 'S.o2' or core_atom == 'S.O':
             if sum('O.2' in item for item in Neigbor_Matrix[0]) == 2 and 'N.pl3' in Neigbor_Matrix[0]:
                 return 'opls_474'   # 磺胺
             elif sum('O.2' in item for item in Neigbor_Matrix[0]) == 2 :
                 return 'opls_493'  # 砜 S(=O)2R2
             else :
-                return ' opls_496' # 亚砜 S(=O)R2
+                return 'opls_496' # 亚砜 S(=O)R2
 
         elif core_atom == 'S.2' :
             return 'opls_202' # S=C
@@ -279,10 +291,10 @@ class AtomType:
         """
         return self.atom_elements
 
-    def back_not_C1C_index(lst):
+    def back_not_C1C_index(self,lst):
         for i, item in enumerate(lst):
             if item.startswith('C.') and item != 'C.1':
-                return i
+                return i 
         return None
 
 

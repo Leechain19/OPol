@@ -15,12 +15,13 @@ BondTypeDict = {
     'opls_927' : 'CZ',
     'opls_302' : 'CA',   # sp2
     'opls_267' : 'C',
+    'opls_235' : 'C',
     'opls_465' : 'C_2',
     'opls_271' : 'C_3',
     'opls_277' : 'C_2',
     'opls_141' : 'CM',
     'opls_964' : 'CT',   # sp3
-    'opls_415' : 'C3',
+    'opls_415' : 'CT',
     'opls_161' : 'CT',
     'opls_755' : 'CT',
     'opls_135' : 'CT',
@@ -41,7 +42,8 @@ BondTypeDict = {
     'opls_566' : 'OS',
     'opls_497' : 'OY',
     'opls_475' : 'OY',
-    'opls_269' : 'O_3',
+    'opls_467' : 'OS',  
+    'opls_269' : 'O_2',
     'opls_278' : 'O_2',
     'opls_268' : 'OH',
     'opls_167' : 'OH',
@@ -184,7 +186,8 @@ def get_dihedrals(mol2_graph):
                                     mol2_graph.nodes[j],
                                     mol2_graph.nodes[k],
                                     mol2_graph.nodes[l])
-                    _dihedral_quads.append(dihedral_quad)
+                    if (mol2_graph.nodes[l], mol2_graph.nodes[k], mol2_graph.nodes[j], mol2_graph.nodes[i]) not in  _dihedral_quads:
+                        _dihedral_quads.append(dihedral_quad)
     # 根据四元组的键类型查找二面角参数
     _DihedralParas = []
     for _quad in _dihedral_quads:
@@ -193,6 +196,7 @@ def get_dihedrals(mol2_graph):
         t3 = _quad[2]['bondtype']
         t4 = _quad[3]['bondtype']
         key4lookup = min((t1,t2,t3,t4),(t4,t3,t2,t1))
+        key_bak = key4lookup.copy()
         _DihedralParas.append(Dihedralsparas_Lookup.get(key4lookup, ["Unknown Dihedral Type"]))
         if _DihedralParas[-1] == ["Unknown Dihedral Type"]:
             key4lookup = min(('X',t2,t3,t4),(t4,t3,t2,'X'))
@@ -203,6 +207,8 @@ def get_dihedrals(mol2_graph):
         if _DihedralParas[-1] == ["Unknown Dihedral Type"]:    
             key4lookup = min(('X',t2,t3,'X'),('X',t3,t2,'X'))
             _DihedralParas[-1] = Dihedralsparas_Lookup.get(key4lookup, ["Unknown Dihedral Type"])
+        if _DihedralParas[-1] != ["Unknown Dihedral Type"] and key_bak not in Dihedralsparas_Lookup:
+                Dihedralsparas_Lookup[key_bak] = _DihedralParas[-1]
         if _DihedralParas[-1] == ["Unknown Dihedral Type"]:
             print(f"Warning: Unknown dihedral type by atom {_quad[0]['atom_id']}, {_quad[1]['atom_id']}, {_quad[2]['atom_id']}, {_quad[3]['atom_id']} ({t1}, {t2}, {t3}, {t4})")
     _outDihedralParas = []
