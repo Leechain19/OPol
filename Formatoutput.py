@@ -4,7 +4,7 @@ from AtomType import AtomType
 import time
 
 class Output4GRO():
-    def __init__(self, mol2_graph, atom_types_list, atom_elements,charge_float,bonds,angles,dihedrals  ):
+    def __init__(self, mol2_graph, atom_types_list, atom_elements,charge_float,bonds,angles,dihedrals,pairs  ):
         self.atom_types_list = atom_types_list
         self.atom_elements = atom_elements
         self.charge_float = charge_float
@@ -14,7 +14,7 @@ class Output4GRO():
         self.bondlist = bonds
         self.anglelist = angles
         self.dihedrallist = dihedrals
-        
+        self.pairlist = pairs
 
     def _get_resid(self):
         resid = []
@@ -71,6 +71,13 @@ class Output4GRO():
                 dihedrals_section += f"{dihedral[0]:>7} {dihedral[1]:>7} {dihedral[2]:>7} {dihedral[3]:>7}{params}\n"
         return dihedrals_section
 
+    def Pairs(self):
+        pairs_section = "[ pairs ]\n"
+        pairs_section += ";     ai     aj   funct   r0(nm)   kb(kJ mol^-1 nm^-2)\n"
+        for pair in self.pairlist:
+            pairs_section += f"{pair[0]:>7} {pair[1]:>7}   \n"
+        return pairs_section
+    
 if __name__ == "__main__":
     mol2_graph = gp.parse_mol2_file("../TemplateConfigure/MOL2/acetone.mol2")
     # 获取原子环境
@@ -82,7 +89,7 @@ if __name__ == "__main__":
     atom_types_list = AT.get_atom_types_list()
     atom_elements = AT.get_element_list()
     # 获取原子电荷
-    AC = AtomCharge(signatures)
+    AC = AtomCharge(signatures,atom_types_list)
     charge_float = AC.get_rescaled_charges()
     # 获取原子的键类型
     from BondType import BondType
@@ -95,8 +102,9 @@ if __name__ == "__main__":
     bonds = bp.get_bonds(mol2_graph)
     angles = bp.get_angles(mol2_graph)
     dihedrals = bp.get_dihedrals(mol2_graph)
+    pairs = bp.get_Pairs(mol2_graph)
     # 输出GRO文件格式
-    groout = Output4GRO(mol2_graph, atom_types_list, atom_elements,charge_float,bonds,angles,dihedrals)
+    groout = Output4GRO(mol2_graph, atom_types_list, atom_elements,charge_float,bonds,angles,dihedrals,pairs)
     # 写入文件
     fout  = open("acetone.itp", "w")
     fout.write(groout.Head())
@@ -107,6 +115,8 @@ if __name__ == "__main__":
     fout.write(groout.Angles())
     fout.write("\n")
     fout.write(groout.Dihedrals())
+    fout.write("\n")
+    fout.write(groout.Pairs())
     fout.close()   
 
     

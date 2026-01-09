@@ -140,7 +140,6 @@ def get_bonds(mol2_graph):
         if _BondParas[-1] == "Unknown Bond Type":
             print(f"Warning: Unknown bond type for edge between atom {edge[0]} and atom {edge[1]} with bond types {key4lookup}")
         _BondPairs.append([mol2_graph.nodes[edge[0]]['atom_id'], mol2_graph.nodes[edge[1]]['atom_id'],_BondParas[-1]])
-    
     return _BondPairs
 
 def get_angles(mol2_graph):  # nx.Graph -> list[i,j,k,angle_param]
@@ -171,24 +170,43 @@ def get_angles(mol2_graph):  # nx.Graph -> list[i,j,k,angle_param]
 
 
 def get_dihedrals(mol2_graph):
-    # 提取分子图中的二面角四元组
+    """
+    优化版的二面角参数获取函数
+    时间复杂度从O(n^4)降低到O(E * max_degree^2)
+    """
     _dihedral_quads = []
-    for i in mol2_graph.nodes():
-        neighbors_i = list(mol2_graph.neighbors(i))
-        for j in neighbors_i:
-            neighbors_j = list(mol2_graph.neighbors(j))
-            neighbors_j.remove(i)  # 避免回到i节点
-            for k in neighbors_j:
-                neighbors_k = list(mol2_graph.neighbors(k))
-                neighbors_k.remove(j)  # 避免回到j节点
-                for l in neighbors_k:
-                    dihedral_quad = (mol2_graph.nodes[i],
-                                    mol2_graph.nodes[j],
-                                    mol2_graph.nodes[k],
-                                    mol2_graph.nodes[l])
-                    if (mol2_graph.nodes[l], mol2_graph.nodes[k], mol2_graph.nodes[j], mol2_graph.nodes[i]) not in  _dihedral_quads:
-                        _dihedral_quads.append(dihedral_quad)
-    # 根据四元组的键类型查找二面角参数
+    visited_pairs = set()  # 用于避免重复的二面角
+    # 遍历所有键（边）作为二面角的中间两个原子
+    for j, k in mol2_graph.edges():
+        # 获取j的邻居（除了k）
+        neighbors_j = [n for n in mol2_graph.neighbors(j) if n != k]
+        # 获取k的邻居（除了j）
+        neighbors_k = [n for n in mol2_graph.neighbors(k) if n != j]
+        
+        # 生成所有可能的四元组 (i, j, k, l)
+        for i in neighbors_j:
+            for l in neighbors_k:
+                # 避免形成三原子环（i == l）
+                if i == l:
+                    continue
+                
+                # 创建有序标识符以避免重复
+                # 使用原子ID排序确保每个二面角只被记录一次
+                quad_ids = tuple(sorted([i, j, k, l]))
+                if quad_ids in visited_pairs:
+                    continue
+                
+                # 标记为已访问
+                visited_pairs.add(quad_ids)
+                
+                # 添加二面角四元组（保持原始顺序）
+                dihedral_quad = (
+                    mol2_graph.nodes[i],
+                    mol2_graph.nodes[j],
+                    mol2_graph.nodes[k],
+                    mol2_graph.nodes[l]
+                )
+                _dihedral_quads.append(dihedral_quad)
     _DihedralParas = []
     for _quad in _dihedral_quads:
         t1 = _quad[0]['bondtype']
@@ -196,27 +214,58 @@ def get_dihedrals(mol2_graph):
         t3 = _quad[2]['bondtype']
         t4 = _quad[3]['bondtype']
         key4lookup = min((t1,t2,t3,t4),(t4,t3,t2,t1))
-        key_bak = key4lookup.copy()
-        _DihedralParas.append(Dihedralsparas_Lookup.get(key4lookup, ["Unknown Dihedral Type"]))
-        if _DihedralParas[-1] == ["Unknown Dihedral Type"]:
+        key_bak = min((t1,t2,t3,t4),(t4,t3,t2,t1))
+        
+        params = Dihedralsparas_Lookup.get(key4lookup, ["Unknown Dihedral Type"])
+        # 尝试通配符匹配
+        if params == ["Unknown Dihedral Type"]:
             key4lookup = min(('X',t2,t3,t4),(t4,t3,t2,'X'))
-            _DihedralParas[-1] = Dihedralsparas_Lookup.get(key4lookup, ["Unknown Dihedral Type"])
-        if _DihedralParas[-1] == ["Unknown Dihedral Type"]:
+            params = Dihedralsparas_Lookup.get(key4lookup, ["Unknown Dihedral Type"])
+        if params == ["Unknown Dihedral Type"]:
             key4lookup = min((t1,t2,t3,'X'),('X',t3,t2,t1))
-            _DihedralParas[-1] = Dihedralsparas_Lookup.get(key4lookup, ["Unknown Dihedral Type"])
-        if _DihedralParas[-1] == ["Unknown Dihedral Type"]:    
+            params = Dihedralsparas_Lookup.get(key4lookup, ["Unknown Dihedral Type"])
+        if params == ["Unknown Dihedral Type"]:    
             key4lookup = min(('X',t2,t3,'X'),('X',t3,t2,'X'))
-            _DihedralParas[-1] = Dihedralsparas_Lookup.get(key4lookup, ["Unknown Dihedral Type"])
-        if _DihedralParas[-1] != ["Unknown Dihedral Type"] and key_bak not in Dihedralsparas_Lookup:
-                Dihedralsparas_Lookup[key_bak] = _DihedralParas[-1]
-        if _DihedralParas[-1] == ["Unknown Dihedral Type"]:
+            params = Dihedralsparas_Lookup.get(key4lookup, ["Unknown Dihedral Type"])
+        # 如果找到了参数但原始键不在查找表中，则缓存结果
+        if params != ["Unknown Dihedral Type"] and key_bak not in Dihedralsparas_Lookup:
+            Dihedralsparas_Lookup[key_bak] = params
+        _DihedralParas.append(params)
+        
+        if params == ["Unknown Dihedral Type"]:
             print(f"Warning: Unknown dihedral type by atom {_quad[0]['atom_id']}, {_quad[1]['atom_id']}, {_quad[2]['atom_id']}, {_quad[3]['atom_id']} ({t1}, {t2}, {t3}, {t4})")
+    
     _outDihedralParas = []
     for i, _quad in enumerate(_dihedral_quads):
-        _outDihedralParas.append([_quad[0]['atom_id'], _quad[1]['atom_id'], _quad[2]['atom_id'], _quad[3]['atom_id'], _DihedralParas[i]])
+        _outDihedralParas.append([_quad[0]['atom_id'],  _quad[1]['atom_id'], _quad[2]['atom_id'], _quad[3]['atom_id'], _DihedralParas[i]])
+    
     return _outDihedralParas
 
-
+def get_Pairs(mol2_graph):
+    _PairParas = []
+    visited_pairs = set()  # 用于避免重复的二面角
+    # 遍历所有键（边）作为二面角的中间两个原子
+    for j, k in mol2_graph.edges():
+        # 获取j的邻居（除了k）
+        neighbors_j = [n for n in mol2_graph.neighbors(j) if n != k]
+        # 获取k的邻居（除了j）
+        neighbors_k = [n for n in mol2_graph.neighbors(k) if n != j]
+        
+        # 生成所有可能的四元组 (i, j, k, l)
+        for i in neighbors_j:
+            for l in neighbors_k:
+                # 避免形成三原子环（i == l）
+                if i == l:
+                    continue
+                quad_ids = tuple(sorted([i, j, k, l]))
+                if quad_ids in visited_pairs:
+                    continue
+                
+                # 标记为已访问
+                visited_pairs.add(quad_ids)
+                pair = (mol2_graph.nodes[i]['atom_id'], mol2_graph.nodes[l]['atom_id'])
+                _PairParas.append(pair)
+    return _PairParas
 
 if __name__ == "__main__":
     # 读取mol2文件
@@ -235,4 +284,5 @@ if __name__ == "__main__":
     #print(get_bonds(mol2_graph))
     #match_angle_param(get_angles(mol2_graph),Angelparas)
     #print(get_angles(mol2_graph))
-    print(get_dihedrals(mol2_graph))
+    #print(get_dihedrals(mol2_graph))
+    #print(get_Pairs(mol2_graph))

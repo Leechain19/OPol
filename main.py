@@ -59,10 +59,11 @@ def main():
     bonds = bp.get_bonds(mol2_graph)
     angles = bp.get_angles(mol2_graph)
     dihedrals = bp.get_dihedrals(mol2_graph)
+    pairs = bp.get_Pairs(mol2_graph)
     # 输出GRO文件格式
     # Output to GROMACS ITP format
     print("Writing ITP file...")
-    groout = Output4GRO(mol2_graph, atom_types_list, atom_elements,charge_float,bonds,angles,dihedrals)
+    groout = Output4GRO(mol2_graph, atom_types_list, atom_elements,charge_float,bonds,angles,dihedrals,pairs)
     # 写入文件
     # Write to file
     fout  = open(itp_file, "w")
@@ -74,6 +75,8 @@ def main():
     fout.write(groout.Angles())
     fout.write("\n")
     fout.write(groout.Dihedrals())
+    fout.write("\n")
+    fout.write(groout.Pairs())
     fout.close()   
     print("Done.")
 
