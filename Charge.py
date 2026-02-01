@@ -41,9 +41,10 @@ ScaleDict = {
 }
 
 class AtomCharge:
-    def __init__(self, signature:dict, atom_types_list:list):
+    def __init__(self, signature:dict, atom_types_list:list,target_total_charge:int=0):
         self.atom_sgnt = signature  # 原子化学环境签名
         self.atom_types_list = atom_types_list
+        self.target_total_charge = target_total_charge
         self.untreated_charges = self.Allocate_initial_charge() # 初始电荷分配
         self.scaled_charges = self.charge_scale()  # 电荷缩放
         self.charge_rescaled = self.charge_rescale()  # 电荷重缩放归0校正
@@ -105,8 +106,9 @@ class AtomCharge:
 
     def charge_rescale(self):
         total_charge = sum(self.scaled_charges)
-        if total_charge == 0:
-            print("Total charge is already zero. No rescaling needed.")
+        target = self.target_total_charge
+        if abs(total_charge - target) < 1e-6: # 如果总电荷已经是目标值，则不需要重缩放
+            print(f"Total charge is already {target}. No rescaling needed.")
             return self.scaled_charges
         else:
             print(f"Total charge before rescaling: {total_charge}")
@@ -117,8 +119,9 @@ class AtomCharge:
                     _postive_charge += _charge
                 else:
                     _negative_charge += _charge
-            correction_factor_p = 1 - ((_postive_charge + _negative_charge) * _postive_charge) / (_postive_charge**2 + _negative_charge**2)
-            correction_factor_n = 1 - ((_postive_charge + _negative_charge) * _negative_charge) / (_postive_charge**2 + _negative_charge**2)
+            # 计算修正因子
+            correction_factor_p = 1 - ((total_charge - target) * _postive_charge) / (_postive_charge**2 + _negative_charge**2)
+            correction_factor_n = 1 - ((total_charge - target) * _negative_charge) / (_postive_charge**2 + _negative_charge**2)
             # 分别对正负电荷进行修正
             rescaled_charges = []
             for _charge in self.scaled_charges:
@@ -128,16 +131,13 @@ class AtomCharge:
                     rescaled_charges.append(_charge * correction_factor_n)
             total_rescaled_charge = sum(rescaled_charges)
             print(f"Total charge after rescaling: {total_rescaled_charge}")
-    #        return rescaled_charges
 
-        #def charge_rescale(self):
-        # ... [前面 rescaling 逻辑不变] ...
-        # 假设 raw_charges 是重标定后总和为 0 的浮点列表
 
-        # Step 1: 四舍五入到4位小数
-        rounded_charges = [round(q, 4) for q in rescaled_charges]
+
+        # 进行四舍五入并修正总电荷为目标值
+        rounded_charges = [round(q, 4) for q in rescaled_charges] # 四舍五入到小数点后4位
         total_rounded = sum(rounded_charges)
-        error = -total_rounded  # 需要加上的总量使总和为0
+        error = target - total_rounded  # 需要加上的总量使总和为目标值
 
         if abs(error) < 1e-8:
             print(f"Final total charge after rounding: {total_rounded:.8f}")

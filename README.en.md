@@ -1,36 +1,26 @@
-# LeeChain
+# OPol
 
-#### Description
-用于生成超大分子量聚合物力场的开源工具包
+A one-click toolkit for generating OPLS-AA force-field parameters of polymers
 
-#### Software Architecture
-Software architecture description
+#### Install
 
-#### Installation
-
-1.  xxxx
-2.  xxxx
-3.  xxxx
-
-#### Instructions
-
-1.  xxxx
-2.  xxxx
-3.  xxxx
-
-#### Contribution
-
-1.  Fork the repository
-2.  Create Feat_xxx branch
-3.  Commit your code
-4.  Create Pull Request
+1.  Install NetworkX via conda or pip (version 3.5 or higher recommended).
+```bash
+conda install -c conda-forge networkx==3.5 
+```
+or
+```bash
+pip install networkx==3.5
+```
+2.  Download/Copy the opol.py file from the master branch to your working directory.
+3.  For customization, clone via git.
+```bash
+mkdir OPol
+cd OPol
+git clone https://gitee.com/liiiiichen/OPol.git
+```
 
 
-#### Gitee Feature
-
-1.  You can use Readme\_XXX.md to support different languages, such as Readme\_en.md, Readme\_zh.md
-2.  Gitee blog [blog.gitee.com](https://blog.gitee.com)
-3.  Explore open source project [https://gitee.com/explore](https://gitee.com/explore)
-4.  The most valuable open source project [GVP](https://gitee.com/gvp)
-5.  The manual of Gitee [https://gitee.com/help](https://gitee.com/help)
-6.  The most popular members  [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+#### Usage
+Run it directly in the working directory with the Python command; a same-named .itp file will be generated in the mol2 folder.
+```python /path/to/opol.py /path/to/filename.mol2```
