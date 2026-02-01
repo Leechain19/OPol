@@ -1,4 +1,4 @@
-# LeeChain
+# OPol
 
 A one-click toolkit for generating OPLS-AA force-field parameters of polymers
 
@@ -12,15 +12,15 @@ or
 ```bash
 pip install networkx==3.5
 ```
-2.  Download/Copy the oops.py file from the master branch to your working directory.
+2.  Download/Copy the opol.py file from the master branch to your working directory.
 3.  For customization, clone via git.
 ```bash
-mkdir OOPs
-cd OOPs
-git clone https://gitee.com/liiiiichen/OOPS.git
+mkdir OPol
+cd OPol
+git clone https://gitee.com/liiiiichen/OPol.git
 ```
 
 
 #### Usage
 Run it directly in the working directory with the Python command; a same-named .itp file will be generated in the mol2 folder.
-```python /path/to/oops.py /path/to/filename.mol2```
+```python /path/to/opol.py /path/to/filename.mol2```
